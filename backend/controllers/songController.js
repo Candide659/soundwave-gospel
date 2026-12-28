@@ -1,23 +1,21 @@
+const pool = require('../db');
 const { searchSongs: searchWorshipSongs, getSongLyrics } = require('../services/worshipCommonsService');
 const {
   searchArchiveSongs,
-  getArchiveAudio
+  getArchiveAudio,
+  searchArchiveVideos,
+  getArchiveVideo
 } = require('../services/internetArchiveService');
-let songs = [
-  {
-    id: 1,
-    title: 'Amazing Grace',
-    artist: 'John Newton'
-  },
-  {
-    id: 2,
-    title: 'Way Maker',
-    artist: 'Sinach'
-  }
-];
 
-const getAllSongs = (req, res) => {
-  res.json(songs);
+
+const getAllSongs = async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM songs ORDER BY id');
+    res.json(rows);
+  } catch (error) {
+    console.error('Erreur base de données :', error);
+    res.status(500).json({ message: 'Impossible de lire les chansons.' });
+  }
 };
 
 
@@ -46,20 +44,16 @@ const searchSongs = async (req, res) => {
 
 
 
-const getSongById = (req, res) => {
-  const id = parseInt(req.params.id);
-
-  const song = songs.find(song => song.id === id);
-
-  if (!song) {
-    return res.status(404).json({
-      message: 'Chanson introuvable.'
-    });
+const getSongById = async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT * FROM songs WHERE id = $1', [parseInt(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ message: 'Chanson introuvable.' });
+    res.json(rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Impossible de lire la chanson.' });
   }
-
-  res.json(song);
 };
-
 
 
 const getSongLyricsController = async (req, res) => {
@@ -125,65 +119,82 @@ const getArchiveAudioController = async (req, res) => {
   }
 };
 
-const addSong = (req, res) => {
-   console.log('Content-Type :', req.headers['content-type']);
-   console.log('Body reçu :', req.body);
+const searchArchiveVideosController = async (req, res) => {
+  try {
+    const query = req.query.q;
 
-  const newSong = {
-    id: songs.length + 1,
-    title: req.body.title,
-    artist: req.body.artist
-  };
+    if (!query) {
+      return res.status(400).json({ message: 'Veuillez préciser une recherche.' });
+    }
 
-  songs.push(newSong);
-
-  res.status(201).json({
-    message: 'Chanson ajoutée avec succès !',
-    song: newSong
-  });
+    res.json(await searchArchiveVideos(query));
+  } catch (error) {
+    console.error('Erreur recherche vidéos :', error);
+    res.status(500).json({ message: 'Erreur lors de la recherche de vidéos.' });
+  }
 };
 
-const updateSong = (req, res) => {
-  const id = parseInt(req.params.id);
+const getArchiveVideoController = async (req, res) => {
+  try {
+    res.json(await getArchiveVideo(req.params.identifier));
+  } catch (error) {
+    console.error('Erreur récupération vidéo :', error);
+    res.status(500).json({ message: 'Impossible de récupérer la vidéo.' });
+  }
+};
 
-  const song = songs.find(song => song.id === id);
+const addSong = async (req, res) => {
+  const { title, artist } = req.body || {};
 
-  if (!song) {
-    return res.status(404).json({
-      message: 'Chanson introuvable.'
-    });
+  if (!title || !artist) {
+    return res.status(400).json({ message: 'Le titre et l\'artiste sont obligatoires.' });
   }
 
-  song.title = req.body.title;
-  song.artist = req.body.artist;
-
-  res.json({
-    message: 'Chanson modifiée avec succès !',
-    song
-  });
-};
-
-
-const deleteSong = (req, res) => {
-  const id = parseInt(req.params.id);
-
-  const songIndex = songs.findIndex(song => song.id === id);
-
-  if (songIndex === -1) {
-    return res.status(404).json({
-      message: 'Chanson introuvable.'
-    });
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO songs (title, artist) VALUES ($1, $2) RETURNING *',
+      [title, artist]
+    );
+    res.status(201).json({ message: 'Chanson ajoutée avec succès !', song: rows[0] });
+  } catch (error) {
+    console.error('Erreur ajout chanson :', error);
+    res.status(500).json({ message: "Impossible d'ajouter la chanson." });
   }
-
-  const deletedSong = songs.splice(songIndex, 1);
-
-  res.json({
-    message: 'Chanson supprimée avec succès !',
-    song: deletedSong[0]
-  });
 };
 
 
+
+const updateSong = async (req, res) => {
+  try {
+    const { title, artist } = req.body || {};
+    if (!title || !artist) return res.status(400).json({ message: 'Titre et artiste obligatoires.' });
+
+    const { rows } = await pool.query(
+      'UPDATE songs SET title = $1, artist = $2 WHERE id = $3 RETURNING *',
+      [title, artist, parseInt(req.params.id)]
+    );
+    if (!rows[0]) return res.status(404).json({ message: 'Chanson introuvable.' });
+    res.json({ message: 'Chanson modifiée avec succès !', song: rows[0] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Impossible de modifier la chanson.' });
+  }
+};
+
+
+const deleteSong = async (req, res) => {
+  try {
+    const { rows } = await pool.query('DELETE FROM songs WHERE id = $1 RETURNING *', [parseInt(req.params.id)]);
+    if (!rows[0]) return res.status(404).json({ message: 'Chanson introuvable.' });
+    res.json({ message: 'Chanson supprimée avec succès !', song: rows[0] });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Impossible de supprimer la chanson.' });
+  }
+};
+
+
+  
 
 module.exports = {
   getAllSongs,
@@ -194,7 +205,9 @@ module.exports = {
   searchSongs, 
   getSongLyricsController,
   searchArchiveSongsController,
-  getArchiveAudioController
+  getArchiveAudioController,
+  searchArchiveVideosController,
+  getArchiveVideoController
 };
 
 

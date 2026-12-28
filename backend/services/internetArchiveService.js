@@ -54,7 +54,41 @@ const getArchiveAudio = async (identifier) => {
   };
 };
 
+// Rechercher des vidéos
+const searchArchiveVideos = async (query) => {
+  const text = query.trim().replace(/"/g, '\\"');
+
+  const response = await axios.get(ARCHIVE_URL, {
+    params: {
+      q: `mediatype:movies AND (title:"${text}" OR creator:"${text}" OR subject:"${text}")`,
+      fl: ['identifier', 'title', 'creator'],
+      rows: 10,
+      output: 'json'
+    }
+  });
+
+  return response.data.response.docs;
+};
+
+// Récupérer les fichiers MP4 d'une vidéo
+const getArchiveVideo = async (identifier) => {
+  const response = await axios.get(`${METADATA_URL}/${encodeURIComponent(identifier)}`);
+
+  const videoFiles = (response.data.files || [])
+    .filter(file => /\.mp4$/i.test(file.name || ''))
+    .map(file => ({
+      name: file.name,
+      url: `https://archive.org/download/${encodeURIComponent(identifier)}/${file.name.split('/').map(encodeURIComponent).join('/')}`
+    }));
+
+  return { identifier, title: response.data.metadata?.title, videoFiles };
+};
+
+
+
 module.exports = {
   searchArchiveSongs,
-  getArchiveAudio
+  getArchiveAudio,
+  searchArchiveVideos,
+  getArchiveVideo
 };
