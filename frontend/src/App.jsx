@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
-import { searchArchiveSongs } from './services/archiveService';
+import api from './services/api';
+import { getArchiveAudio } from './services/archiveService';
 import './App.css';
 
 function App() {
@@ -8,6 +9,7 @@ function App() {
   const [songs, setSongs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [currentAudio, setCurrentAudio] = useState(null);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -18,7 +20,9 @@ function App() {
       setLoading(true);
       setError('');
 
-      const data = await searchArchiveSongs(query);
+      const { data } = await api.get('/songs/archive/search', {
+      params: { q: query }
+});
 
       console.log('Résultats Archive :', data);
 
@@ -34,6 +38,27 @@ function App() {
       setLoading(false);
     }
   };
+
+  const handleSelectSong = async (song) => {
+    try {
+      setError('');
+      setCurrentAudio(null);
+
+      const audioData = await getArchiveAudio(song.identifier);
+      const files = audioData.audioFiles || [];
+      const file = files.find((f) => f.name.toLowerCase().endsWith('.mp3')) || files[0];
+
+      if (!file) {
+        setError("Aucun fichier audio disponible pour cette chanson.");
+        return;
+      }
+
+      setCurrentAudio({ title: audioData.title, url: file.url });
+    } catch (err) {
+      setError("Impossible de récupérer l'audio de cette chanson.");
+    }
+  };
+
 
   return (
     <main>
@@ -54,12 +79,23 @@ function App() {
       </form>
 
       {error && <p>{error}</p>}
+      
+      {currentAudio && (
+        <div>
+          <p>Lecture : {currentAudio.title}</p>
+          <audio controls autoPlay src={currentAudio.url}></audio>
+        </div>
+      )}
+
 
       <section>
         <h2>Résultats de recherche</h2>
 
         {songs.map((song, index) => (
-          <article key={song.identifier || index}>
+            <article key={song.identifier || index}>
+            <button type="button" onClick={() => handleSelectSong(song)}>
+               Écouter
+            </button>
             <h3>{song.title || song.name || 'Sans titre'}</h3>
             <p>{song.identifier}</p>
           </article>

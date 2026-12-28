@@ -19,3 +19,21 @@ export const searchArchiveSongs = async (query) => {
     throw error;
   }
 };
+
+// Récupérer les fichiers audio d'une chanson
+export const getArchiveAudio = async (identifier) => {
+  try {
+    const response = await fetch(
+      `${API_URL}/${encodeURIComponent(identifier)}/audio`
+    );
+
+    if (!response.ok) {
+      throw new Error("Impossible de récupérer l'audio");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Erreur récupération audio :", error);
+    throw error;
+  }
+};
