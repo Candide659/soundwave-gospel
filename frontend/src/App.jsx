@@ -46,7 +46,10 @@ function App() {
 
       const audioData = await getArchiveAudio(song.identifier);
       const files = audioData.audioFiles || [];
-      const file = files.find((f) => f.name.toLowerCase().endsWith('.mp3')) || files[0];
+      const formats = ['.mp3', '.m4a', '.ogg', '.wav', '.flac'];
+      const file = formats
+      .map((ext) => files.find((f) => f.name.toLowerCase().endsWith(ext)))
+      .find(Boolean);
 
       if (!file) {
         setError("Aucun fichier audio disponible pour cette chanson.");
@@ -83,7 +86,15 @@ function App() {
       {currentAudio && (
         <div>
           <p>Lecture : {currentAudio.title}</p>
-          <audio controls autoPlay src={currentAudio.url}></audio>
+                    <audio
+            controls
+            autoPlay
+            src={currentAudio.url}
+            onError={() => {
+              setCurrentAudio(null);
+              setError("Ce fichier audio n'est pas accessible. Choisis une autre chanson.");
+            }}
+          ></audio>
         </div>
       )}
 
