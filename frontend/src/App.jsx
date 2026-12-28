@@ -1,4 +1,4 @@
-
+import ArchiveVideos from './components/ArchiveVideos';
 import { useState } from 'react';
 import api from './services/api';
 import { getArchiveAudio } from './services/archiveService';
@@ -64,6 +64,7 @@ function App() {
 
 
   return (
+    
     <main>
       <h1>SoundWave Gospel</h1>
       <p>Découvre la musique gospel.</p>
@@ -116,6 +117,7 @@ function App() {
           <p>Aucun résultat pour le moment.</p>
         )}
       </section>
+      <ArchiveVideos />
     </main>
   );
 }
