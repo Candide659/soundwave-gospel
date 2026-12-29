@@ -1,27 +1,37 @@
-import { useState } from 'react';
+import { useState, useEffect  } from 'react';
+import Skeletons from './Skeletons';
 import api from '../services/api';
+import { decode } from '../utils/decode';
 
-function ArchiveVideos() {
-  const [query, setQuery] = useState('');
+function ArchiveVideos({ search }) {
   const [videos, setVideos] = useState([]);
   const [videoUrl, setVideoUrl] = useState('');
   const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(true);
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    if (!query.trim()) return;
-
+  const loadVideos = async (q) => {
     try {
-      setMessage('Recherche...');
+      setLoading(true);
+      setMessage('');
       setVideoUrl('');
-      const { data } = await api.get('/songs/archive/videos/search', {
-        params: { q: query }
-      });
+      const { data } = await api.get('/songs/archive/videos/search', { params: { q } });
       setVideos(data);
-      setMessage(data.length ? '' : 'Aucune vidéo trouvée.');
+      if (!data.length) setMessage('Aucune vidéo trouvée.');
     } catch {
+      setVideos([]);
       setMessage('Impossible de rechercher les vidéos.');
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadVideos(search);
+  }, [search]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (query.trim()) loadVideos(query);
   };
 
   const handleSelect = async (identifier) => {
@@ -41,16 +51,7 @@ function ArchiveVideos() {
 
   return (
     <section>
-      <h2>Vidéos gospel</h2>
-
-      <form onSubmit={handleSearch}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher une vidéo..."
-        />
-        <button type="submit">Rechercher</button>
-      </form>
+      <h2>Explorer</h2>
 
       {message && <p>{message}</p>}
 
@@ -67,14 +68,23 @@ function ArchiveVideos() {
         ></video>
       )}
 
-      {videos.map((video) => (
-        <article key={video.identifier}>
-          <h3>{video.title || 'Sans titre'}</h3>
-          <button type="button" onClick={() => handleSelect(video.identifier)}>
-            Regarder
+        <div className="row">
+          {loading ? <Skeletons /> : videos.map((video) => (
+            <button
+              key={video.identifier}
+              type="button"
+              className="card"
+              onClick={() => handleSelect(video.identifier)}
+            >
+            <img
+              src={`https://archive.org/services/img/${encodeURIComponent(video.identifier)}`}
+              alt=""
+              loading="lazy"
+            />
+            <span>{decode(video.title) || 'Sans titre'}</span>
           </button>
-        </article>
-      ))}
+        ))}
+      </div>
     </section>
   );
 }

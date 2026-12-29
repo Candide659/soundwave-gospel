@@ -1,42 +1,52 @@
 import ArchiveVideos from './components/ArchiveVideos';
-import { useState } from 'react';
+import { useState , useEffect  } from 'react';
 import api from './services/api';
 import { getArchiveAudio } from './services/archiveService';
 import './App.css';
+import Skeletons from './components/Skeletons';
+import { decode } from './utils/decode';
+
 
 function App() {
   const [query, setQuery] = useState('');
   const [songs, setSongs] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [currentAudio, setCurrentAudio] = useState(null);
+  const [recent, setRecent] = useState(() =>
+    JSON.parse(localStorage.getItem('recherches') || '[]')
+  );
+  const [searchTerm, setSearchTerm] = useState('gospel');
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
 
-    if (!query.trim()) return;
+  useEffect(() => {
+    localStorage.setItem('recherches', JSON.stringify(recent));
+  }, [recent]);
 
+  const loadSongs = async (q) => {
     try {
       setLoading(true);
       setError('');
-
-      const { data } = await api.get('/songs/archive/search', {
-      params: { q: query }
-});
-
-      console.log('Résultats Archive :', data);
-
-      const results = Array.isArray(data)
-        ? data
-        : data.results || data.data || [];
-
-      setSongs(results);
-    } catch (err) {
+      const { data } = await api.get('/songs/archive/search', { params: { q } });
+      setSongs(data);
+    } catch {
       setError('Impossible de récupérer les chansons.');
       setSongs([]);
     } finally {
       setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    loadSongs();
+  }, []);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+    loadSongs(query);
+    setSearchTerm(query);
+    setRecent((list) => [query, ...list.filter((r) => r !== query)].slice(0, 6));
   };
 
   const handleSelectSong = async (song) => {
@@ -56,7 +66,7 @@ function App() {
         return;
       }
 
-      setCurrentAudio({ title: audioData.title, url: file.url });
+      setCurrentAudio({ id: song.identifier, title: audioData.title, url: file.url });
     } catch (err) {
       setError("Impossible de récupérer l'audio de cette chanson.");
     }
@@ -64,7 +74,7 @@ function App() {
 
 
   return (
-    
+    <div className="app">
     <main>
       <h1>SoundWave Gospel</h1>
       <p>Découvre la musique gospel.</p>
@@ -81,6 +91,21 @@ function App() {
           {loading ? 'Recherche...' : 'Rechercher'}
         </button>
       </form>
+
+        {recent.length > 0 && (
+        <nav className="recent" aria-label="Recherches récentes">
+          <span>Récentes :</span>
+          {recent.map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => { setQuery(r); loadSongs(r); setSearchTerm(r); }}
+            >
+              {r}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {error && <p>{error}</p>}
       
@@ -99,26 +124,36 @@ function App() {
         </div>
       )}
 
+      <ArchiveVideos search={searchTerm}/>
+           <section className="tracks">
+        <h2>Titres tendances</h2>
 
-      <section>
-        <h2>Résultats de recherche</h2>
-
-        {songs.map((song, index) => (
-            <article key={song.identifier || index}>
-            <button type="button" onClick={() => handleSelectSong(song)}>
-               Écouter
-            </button>
-            <h3>{song.title || song.name || 'Sans titre'}</h3>
-            <p>{song.identifier}</p>
-          </article>
+        {loading ? <Skeletons /> : songs.map((song, index) => (
+          <button
+            key={song.identifier}
+            type="button"
+            className={currentAudio?.id === song.identifier ? 'track active' : 'track'}
+            onClick={() => handleSelectSong(song)}
+          >
+            <small>{String(index + 1).padStart(2, '0')}</small>
+            <img src={`https://archive.org/services/img/${encodeURIComponent(song.identifier)}`} alt="" loading="lazy" />
+            <span>{decode(song.title) || 'Sans titre'}</span>
+            <b aria-hidden="true">▶</b>
+          </button>
         ))}
 
-        {!loading && songs.length === 0 && !error && (
-          <p>Aucun résultat pour le moment.</p>
-        )}
+        {!loading && songs.length === 0 && !error && <p>Aucun résultat pour le moment.</p>}
       </section>
-      <ArchiveVideos />
+      
     </main>
+
+          <aside>
+        <h3>Recherches récentes</h3>
+        {recent.map((r) => (
+          <button key={r} type="button" onClick={() => { setQuery(r); loadSongs(r); setSearchTerm(r); }}>{r}</button>
+        ))}
+      </aside>
+    </div>
   );
 }
 

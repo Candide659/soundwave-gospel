@@ -12,7 +12,7 @@ const searchArchiveSongs = async (query) => {
 
   const response = await axios.get(ARCHIVE_URL, {
     params: {
-      q: `mediatype:audio AND (${['title', 'creator', 'subject']
+      q: `date:[2010-01-01 TO 2026-12-31] AND mediatype:audio AND (${['title', 'creator', 'subject']
         .map(field => `${field}:"${query.trim().replace(/"/g, '\\"')}"`)
         .join(' OR ')})`,
       fl: ['identifier', 'title', 'creator', 'date', 'description'],
