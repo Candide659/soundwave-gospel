@@ -1,10 +1,13 @@
-import ArchiveVideos from './components/ArchiveVideos';
+import Explorer from './components/Explorer';
 import { useState , useEffect  } from 'react';
 import api from './services/api';
 import { getArchiveAudio } from './services/archiveService';
-import './App.css';
-import Skeletons from './components/Skeletons';
-import { decode } from './utils/decode';
+import { decode } from './utils/format';
+import SearchBar from './components/SearchBar';
+import TrackList from './components/TrackList';
+import Player from './components/Player';
+import { artist } from './utils/format';
+
 
 
 function App() {
@@ -66,10 +69,16 @@ function App() {
         return;
       }
 
-      setCurrentAudio({ id: song.identifier, title: audioData.title, url: file.url });
+      setCurrentAudio({ id: song.identifier, title: audioData.title, artist: artist(song), url: file.url });
     } catch (err) {
       setError("Impossible de récupérer l'audio de cette chanson.");
     }
+  };
+
+    const step = (direction) => {
+    const i = songs.findIndex((s) => s.identifier === currentAudio?.id);
+    const next = songs[(i + direction + songs.length) % songs.length];
+    if (next) handleSelectSong(next);
   };
 
 
@@ -109,43 +118,19 @@ function App() {
 
       {error && <p>{error}</p>}
       
-      {currentAudio && (
-        <div>
-          <p>Lecture : {currentAudio.title}</p>
-                    <audio
-            controls
-            autoPlay
-            src={currentAudio.url}
-            onError={() => {
-              setCurrentAudio(null);
-              setError("Ce fichier audio n'est pas accessible. Choisis une autre chanson.");
-            }}
-          ></audio>
-        </div>
-      )}
+      
 
-      <ArchiveVideos search={searchTerm}/>
-           <section className="tracks">
-        <h2>Titres tendances</h2>
-
-        {loading ? <Skeletons /> : songs.map((song, index) => (
-          <button
-            key={song.identifier}
-            type="button"
-            className={currentAudio?.id === song.identifier ? 'track active' : 'track'}
-            onClick={() => handleSelectSong(song)}
-          >
-            <small>{String(index + 1).padStart(2, '0')}</small>
-            <img src={`https://archive.org/services/img/${encodeURIComponent(song.identifier)}`} alt="" loading="lazy" />
-            <span>{decode(song.title) || 'Sans titre'}</span>
-            <b aria-hidden="true">▶</b>
-          </button>
-        ))}
-
-        {!loading && songs.length === 0 && !error && <p>Aucun résultat pour le moment.</p>}
-      </section>
+      <Explorer search={searchTerm} />
+      <TrackList songs={songs} loading={loading} currentId={currentAudio?.id} onSelect={handleSelectSong} />
       
     </main>
+
+    <Player
+        track={currentAudio}
+        onPrevious={() => step(-1)}
+        onNext={() => step(1)}
+        onError={() => { setCurrentAudio(null); setError("Ce fichier audio n'est pas accessible."); }}
+      />
 
           <aside>
         <h3>Recherches récentes</h3>

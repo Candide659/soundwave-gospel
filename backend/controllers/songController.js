@@ -1,11 +1,5 @@
 const pool = require('../db');
-const { searchSongs: searchWorshipSongs, getSongLyrics } = require('../services/worshipCommonsService');
-const {
-  searchArchiveSongs,
-  getArchiveAudio,
-  searchArchiveVideos,
-  getArchiveVideo
-} = require('../services/internetArchiveService');
+
 
 
 const getAllSongs = async (req, res) => {
@@ -19,28 +13,7 @@ const getAllSongs = async (req, res) => {
 };
 
 
-const searchSongs = async (req, res) => {
-  try {
-    const query = req.query.q;
 
-    if (!query) {
-      return res.status(400).json({
-        message: 'Veuillez préciser une recherche.'
-      });
-    }
-
-    const results = await searchWorshipSongs(query);
-
-    res.json(results);
-
-  } catch (error) {
-    console.error('Erreur WorshipCommons :', error);
-
-    res.status(500).json({
-      message: 'Erreur lors de la recherche des chansons.'
-    });
-  }
-};
 
 
 
@@ -56,92 +29,17 @@ const getSongById = async (req, res) => {
 };
 
 
-const getSongLyricsController = async (req, res) => {
-  try {
-    const lyrics = await getSongLyrics(req.params.id);
-
-    res.type('text/plain').send(lyrics);
-
-  } catch (error) {
-    console.error('Erreur récupération paroles :', error);
-
-    res.status(500).json({
-      message: 'Impossible de récupérer les paroles.'
-    });
-  }
-};
 
 
-const searchArchiveSongsController = async (req, res) => {
-  try {
-    const query = req.query.q;
-
-    // if (!query) {
-    //   return res.status(400).json({
-    //     message: 'Veuillez préciser une recherche.'
-    //   });
-    // }
-
-    const results = await searchArchiveSongs(query);
-
-    res.json(results);
-
-  } catch (error) {
-    console.error('Erreur Internet Archive :', error);
-
-    res.status(500).json({
-      message: 'Erreur lors de la recherche sur Internet Archive.'
-    });
-  }
-};
 
 
-const getArchiveAudioController = async (req, res) => {
-  try {
-    const identifier = req.params.identifier;
 
-    if (!identifier) {
-      return res.status(400).json({
-        message: 'Veuillez fournir un identifiant.'
-      });
-    }
 
-    const result = await getArchiveAudio(identifier);
 
-    res.json(result);
 
-  } catch (error) {
-    console.error('Erreur récupération audio :', error);
 
-    res.status(500).json({
-      message: 'Impossible de récupérer les fichiers audio.'
-    });
-  }
-};
 
-const searchArchiveVideosController = async (req, res) => {
-  try {
-    const query = req.query.q;
 
-    if (!query) {
-      return res.status(400).json({ message: 'Veuillez préciser une recherche.' });
-    }
-
-    res.json(await searchArchiveVideos(query));
-  } catch (error) {
-    console.error('Erreur recherche vidéos :', error);
-    res.status(500).json({ message: 'Erreur lors de la recherche de vidéos.' });
-  }
-};
-
-const getArchiveVideoController = async (req, res) => {
-  try {
-    res.json(await getArchiveVideo(req.params.identifier));
-  } catch (error) {
-    console.error('Erreur récupération vidéo :', error);
-    res.status(500).json({ message: 'Impossible de récupérer la vidéo.' });
-  }
-};
 
 const addSong = async (req, res) => {
   const { title, artist } = req.body || {};
@@ -201,13 +99,7 @@ module.exports = {
   getSongById,
    addSong,
    updateSong,
-   deleteSong,
-  searchSongs, 
-  getSongLyricsController,
-  searchArchiveSongsController,
-  getArchiveAudioController,
-  searchArchiveVideosController,
-  getArchiveVideoController
+   deleteSong
 };
 
 
