@@ -2,7 +2,7 @@ const songRoutes = require('./routes/songRoutes');
 const express = require('express');
 const artistRoutes = require('./routes/artistRoutes');
 const cors = require('cors');
-
+const  youtubeRoutes = require('./routes/youtubeRoutes.js');
 const app = express();
 app.use(cors({
   origin: 'http://localhost:5173'
@@ -12,6 +12,7 @@ app.use(express.json());
 
 app.use('/api/songs', songRoutes);
 app.use('/api/artists', artistRoutes);
+app.use("/api/youtube", youtubeRoutes);
 const PORT = 3000;
 app.get('/', (req, res) => {
   res.send('Bienvenue sur SoundWave Gospel !');
